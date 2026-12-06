@@ -18,7 +18,7 @@ headers: {
 ...formData.getHeaders()
 }})
 let imgs = upload.data.data.url
-let colors = await fetch(`https://apis-starlights-team.koyeb.app/starlight/colorize-ai?url=${imgs)}`)
+let colors = await fetch(`https://apis-starlights-team.koyeb.app/starlight/colorize-ai?url=${encodeURIComponent(imgs)}`)
 let json = await colors.json()
 await conn.sendFile(m.chat, json.url, 'colorized.jpg', null, m)
 await m.react('✅')
