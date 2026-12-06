@@ -1,6 +1,6 @@
-<h1 align="center">【 ✯ Ai Hoshino - MD ✰ 】</p>
+<h1 align="center">【 Princess 】</p>
 <p>
-        <img src= "https://raw.githubusercontent.com/StarlightsTeam/Ai-Hoshino/main/storage/img/menu.jpg">
+        <img src= "https://raw.githubusercontent.com/DevAlexzin/Princess2/main/storage/img/menu.jpg">
     </p>
     <p align="center">
         <a href="#"><img title="simple-whatsapp-bot" src="https://img.shields.io/badge/-SIMPLE--WHATSAPP--BOT-green?colorA=%23ff0000&colorB=%23017e40&style=for-the-badge"></a>
@@ -10,10 +10,10 @@
     </p>
     <p>
         <a href="https://github.com/StarlightsTeamollowers"><img title="Followers" src="https://img.shields.io/github/followers/StarlightsTeam?color=blue&style=flat-square"></a>
-        <a href="https://github.com/StarlightsTeam/Ai-Hoshino/stargazers/"><img title="Stars" src="https://img.shields.io/github/stars/StarlightsTeam/Ai-Hoshino?color=red&style=flat-square"></a>
-        <a href="https://github.com/StarlightsTeam/Ai-Hoshino/network/members"><img title="Forks" src="http://img.shields.io/github/forks/StarlightsTeam/Ai-Hoshino?color=red&style=flat-square"></a>
+        <a href="https://github.com/DevAlexzin/Princess2/stargazers/"><img title="Stars" src="https://img.shields.io/github/stars/DevAlexzin/Princess2?color=red&style=flat-square"></a>
+        <a href="https://github.com/DevAlexzin/Princess2/network/members"><img title="Forks" src="http://img.shields.io/github/forks/DevAlexzin/Princess2?color=red&style=flat-square"></a>
         <a href="#"><img src="https://img.shields.io/badge/MANTENIMIENTO-SI-blue.svg"</a>
-        <img src="https://img.shields.io/github/repo-size/StarlightsTeam/Ai-Hoshino" /> <br>
+        <img src="https://img.shields.io/github/repo-size/DevAlexzin/Princess2" /> <br>
    </p>
    <p>
 </h1>
@@ -56,7 +56,7 @@
 
 ## Repo Stats 🔭
 
-![github card](https://github-readme-stats.vercel.app/api/pin/?username=StarlightsTeam&repo=Ai-Hoshino&theme=chartreuse-dark)
+![github card](https://github-readme-stats.vercel.app/api/pin/?username=DevAlexzin&repo=Princess2&theme=chartreuse-dark)
 
 ---------
 
@@ -71,4 +71,4 @@
 
 <a href="https://github.com/IrokzDal"><img src="https://github.com/IrokzDal.png" width="300" height="300" alt="Irokz Dal ダーク"/></a>
 
-`© Ai Hoshino - MD / Starlights Team _ By Irokz Dal ダーク`
+`© Princess / Starlights Team _ By Irokz Dal ダーク`
