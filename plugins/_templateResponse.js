@@ -1,17 +1,20 @@
 import { proto, generateWAMessage, areJidsSameUser } from '@whiskeysockets/baileys'
 
 export async function all(m, chatUpdate) {
-    if (m.isBaileys)
-        return
-    if (!m.message)
-        return
-    if (!(m.message.buttonsResponseMessage || m.message.templateButtonReplyMessage || m.message.listResponseMessage || m.message.protocolMessage))
-        return
-    let id = m.message.buttonsResponseMessage?.selectedButtonId || m.message.templateButtonReplyMessage?.selectedId || m.message.listResponseMessage?.singleSelectReply?.selectedRowId || m.message.protocolMessage?.key?.id
-    let text = m.message.buttonsResponseMessage?.selectedDisplayText || m.message.templateButtonReplyMessage?.selectedDisplayText || m.message.listResponseMessage?.title || m.message.protocolMessage?.type
+    if (m.isBaileys || !m.message) return
+
+    const { buttonsResponseMessage, templateButtonReplyMessage, listResponseMessage } = m.message
+    if (!(buttonsResponseMessage || templateButtonReplyMessage || listResponseMessage)) return
+
+    const id = buttonsResponseMessage?.selectedButtonId ||
+        templateButtonReplyMessage?.selectedId ||
+        listResponseMessage?.singleSelectReply?.selectedRowId
+    const text = buttonsResponseMessage?.selectedDisplayText ||
+        templateButtonReplyMessage?.selectedDisplayText ||
+        listResponseMessage?.title
     let isIdMessage = false, usedPrefix
-    for (let name in global.plugins) {
-        let plugin = global.plugins[name]
+    const plugins = typeof id === 'string' && id.trim() ? Object.values(global.plugins) : []
+    for (const plugin of plugins) {
         if (!plugin)
             continue
         if (plugin.disabled)
@@ -57,7 +60,10 @@ export async function all(m, chatUpdate) {
             isIdMessage = true
         }
     }
-    let messages = await generateWAMessage(m.chat, { text: isIdMessage ? id : text, mentions: m.mentionedJid }, {
+    const responseText = isIdMessage ? id : text
+    if (typeof responseText !== 'string' || !responseText.trim()) return
+
+    let messages = await generateWAMessage(m.chat, { text: responseText, mentions: m.mentionedJid }, {
         userJid: this.user.id,
         quoted: m.quoted && m.quoted.fakeObj
     })
