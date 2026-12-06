@@ -1,4 +1,3 @@
-
 process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '1'
 
 import './settings.js'
@@ -496,9 +495,7 @@ process.on('unhandledRejection', error => {
 // CARGA DE PLUGINS
 // ==========================================
 
-const pluginFolder = global.__dirname(
-    join(__dirname, './plugins')
-)
+const pluginFolder = join(__dirname, 'plugins')
 
 const pluginFilter = filename =>
     typeof filename === 'string' && /\.js$/.test(filename)
@@ -508,9 +505,7 @@ global.plugins = {}
 async function filesInit() {
     for (const filename of readdirSync(pluginFolder).filter(pluginFilter)) {
         try {
-            const file = global.__filename(
-                join(pluginFolder, filename)
-            )
+            const file = pathToFileURL(join(pluginFolder, filename)).href
 
             const module = await import(file)
 
@@ -544,10 +539,7 @@ global.reload = async (_ev, filename) => {
 
     if (!pluginFilter(filename)) return
 
-    const dir = global.__filename(
-        join(pluginFolder, filename),
-        true
-    )
+    const dir = join(pluginFolder, filename)
 
     if (filename in global.plugins) {
         if (existsSync(dir)) {
@@ -582,7 +574,7 @@ global.reload = async (_ev, filename) => {
 
     try {
         const module = await import(
-            `${global.__filename(dir)}?update=${Date.now()}`
+            `${pathToFileURL(dir).href}?update=${Date.now()}`
         )
 
         global.plugins[filename] = module.default || module
