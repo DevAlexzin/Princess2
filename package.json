@@ -1,0 +1,78 @@
+{
+	"name": "Princess",
+	"version": "6.0.0",
+	"description": "Simple WhatsApp Bot Multi Device",
+	"main": "index.js",
+	"type": "module",
+	"directories": {
+		"lib": "lib",
+		"plugins": "plugins"
+	},
+	"scripts": {
+		"start": "node index.js"
+	},
+	"keywords": [
+		"termux-whatsapp-bot",
+		"whatsapp-bot",
+		"whatsapp",
+		"js-whatsapp",
+		"whatsapp",
+		"Games-wabot",
+		"wabot-aq",
+		"multi-device",
+		"MD",
+		"baileys-md"
+	],
+	"homepage": "https://github.com/StarlightsTeam/Ai-Hoshino",
+	"author": {
+		"name": "おDanịel.xyz"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/StarlightsTeam/Ai-Hoshino.git"
+	},
+	"bugs": {
+		"url": "https://github.com/StarlightsTeam/Ai-Hoshino/issues"
+	},
+	"license": "GPL-3.0-or-later",
+	"dependencies": {
+		"@hapi/boom": "*",
+		"@ibaraki-douji/pixivts": "^2.4.1",
+		"@StarlightsTeam/Scraper": "github:StarlightsTeam/StarlightsTeam-Scraper",
+		"@whiskeysockets/baileys": "github:elrebelde21/baileys",
+		"@vitalets/google-translate-api": "*",
+		"@bochilteam/scraper": "^5.0.1",
+		"awesome-phonenumber": "^3.4.0",
+		"axios": "*",
+		"chalk": "^5.3.0",
+		"human-readable": "*",
+		"similarity": "*",
+		"translate-google-api": "^1.0.4",
+		"cheerio": "1.0.0-rc.12",
+		"jsdom": "^20.0.3",
+		"lodash": "*",
+		"performance-now": "*",
+		"node-cache": "*",
+		"pdfkit": "*",
+		"express": "^4.19.2",
+		"node-gtts": "*",
+		"file-type": "*",
+		"megajs": "*",
+		"fluent-ffmpeg": "^2.1.2",
+		"tough-cookie": "*",
+		"formdata-node": "*",
+		"jimp": "^1.6.1",
+		"syntax-error": "^1.4.0",
+		"lowdb": "^3.0.0",
+		"moment-timezone": "*",
+		"node-fetch": "^2.6.7",
+		"node-webpmux": "*",
+		"pino": "*",
+		"qrcode": "*",
+		"qrcode-terminal": "*",
+		"google-it": "^1.6.3",
+	    "ws": "^8.18.0",
+		"yargs": "^17.7.2",
+		"yt-search": "^2.10.4"
+	}
+}
