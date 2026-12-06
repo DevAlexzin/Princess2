@@ -131,10 +131,13 @@ export async function handler(chatUpdate) {
 
         const _user = global.db.data.users[m.sender]
 
-        const isROwner = true
-        const isOwner = true
-        const isMods = true
-        const isPrems = true
+        const sender = this.decodeJid(m.sender)
+        const matchesSender = number => sender === `${number}@s.whatsapp.net`
+        const isROwner = Boolean(sender) && (sender === global.conn?.user?.jid ||
+            global.owner.some(([number]) => matchesSender(number)))
+        const isOwner = isROwner
+        const isMods = isOwner || global.mods.some(matchesSender)
+        const isPrems = isOwner || _user?.premium === true || global.prems.some(matchesSender)
 
         if (m.isBaileys) return
 
@@ -184,7 +187,7 @@ export async function handler(chatUpdate) {
 
         const ___dirname = path.join(
             path.dirname(fileURLToPath(import.meta.url)),
-            './plugins/index'
+            'plugins'
         )
 
         for (let name in global.plugins) {
