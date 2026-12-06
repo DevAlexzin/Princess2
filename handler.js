@@ -8,18 +8,19 @@ import chalk from 'chalk'
 import fetch from 'node-fetch'
 
 const { proto } = (await import('@whiskeysockets/baileys')).default
+
 const isNumber = x => typeof x === 'number' && !isNaN(x)
-const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(function () {
-    clearTimeout(this)
-    resolve()
-}, ms))
+
+const delay = ms => isNumber(ms) && new Promise(resolve => {
+    setTimeout(resolve, ms)
+})
 
 export async function handler(chatUpdate) {
+    if (!chatUpdate?.messages?.length) return
+
     console.log('📩 [HANDLER] ¡Llegó un mensaje! Procesando...')
 
     this.msgqueque = this.msgqueque || []
-
-    if (!chatUpdate) return
 
     this.pushMessage(chatUpdate.messages).catch(console.error)
 
@@ -36,36 +37,18 @@ export async function handler(chatUpdate) {
         m.limit = false
 
         try {
-            let user = global.db.data.users[m.sender]
+            const users = global.db.data.users
+            const chats = global.db.data.chats
+            const settingsData = global.db.data.settings
 
-            if (typeof user !== 'object') global.db.data.users[m.sender] = {}
+            let user = users[m.sender]
 
-            if (user) {
-                if (!isNumber(user.exp)) user.exp = 0
-                if (!isNumber(user.limit)) user.limit = 10
-                if (!('premium' in user)) user.premium = false
-                if (!user.premium) user.premiumTime = 0
-                if (!('registered' in user)) user.registered = false
-
-                if (!user.registered) {
-                    if (!('name' in user)) user.name = m.name
-                    if (!isNumber(user.age)) user.age = -1
-                    if (!isNumber(user.regTime)) user.regTime = -1
-                }
-
-                if (!isNumber(user.afk)) user.afk = -1
-                if (!('afkReason' in user)) user.afkReason = ''
-                if (!('banned' in user)) user.banned = false
-                if (!('useDocument' in user)) user.useDocument = false
-                if (!isNumber(user.level)) user.level = 0
-                if (!isNumber(user.bank)) user.bank = 0
-
-            } else {
-                global.db.data.users[m.sender] = {
+            if (typeof user !== 'object' || !user) {
+                users[m.sender] = {
                     exp: 0,
                     limit: 10,
                     registered: false,
-                    name: m.name,
+                    name: m.name || '',
                     age: -1,
                     regTime: -1,
                     afk: -1,
@@ -73,23 +56,31 @@ export async function handler(chatUpdate) {
                     banned: false,
                     useDocument: true,
                     bank: 0,
-                    level: 0
+                    level: 0,
+                    premium: false,
+                    premiumTime: 0
                 }
+            } else {
+                if (!isNumber(user.exp)) user.exp = 0
+                if (!isNumber(user.limit)) user.limit = 10
+                if (!('premium' in user)) user.premium = false
+                if (!('premiumTime' in user)) user.premiumTime = 0
+                if (!('registered' in user)) user.registered = false
+                if (!('name' in user)) user.name = m.name || ''
+                if (!isNumber(user.age)) user.age = -1
+                if (!isNumber(user.regTime)) user.regTime = -1
+                if (!isNumber(user.afk)) user.afk = -1
+                if (!('afkReason' in user)) user.afkReason = ''
+                if (!('banned' in user)) user.banned = false
+                if (!('useDocument' in user)) user.useDocument = false
+                if (!isNumber(user.level)) user.level = 0
+                if (!isNumber(user.bank)) user.bank = 0
             }
 
-            let chat = global.db.data.chats[m.chat]
+            let chat = chats[m.chat]
 
-            if (typeof chat !== 'object') global.db.data.chats[m.chat] = {}
-
-            if (chat) {
-                if (!('isBanned' in chat)) chat.isBanned = false
-                if (!('bienvenida' in chat)) chat.bienvenida = true
-                if (!('antiLink' in chat)) chat.antiLink = false
-                if (!('onlyLatinos' in chat)) chat.onlyLatinos = false
-                if (!('nsfw' in chat)) chat.nsfw = false
-                if (!isNumber(chat.expired)) chat.expired = 0
-            } else {
-                global.db.data.chats[m.chat] = {
+            if (typeof chat !== 'object' || !chat) {
+                chats[m.chat] = {
                     isBanned: false,
                     bienvenida: true,
                     antiLink: false,
@@ -97,30 +88,31 @@ export async function handler(chatUpdate) {
                     nsfw: false,
                     expired: 0
                 }
+            } else {
+                if (!('isBanned' in chat)) chat.isBanned = false
+                if (!('bienvenida' in chat)) chat.bienvenida = true
+                if (!('antiLink' in chat)) chat.antiLink = false
+                if (!('onlyLatinos' in chat)) chat.onlyLatinos = false
+                if (!('nsfw' in chat)) chat.nsfw = false
+                if (!isNumber(chat.expired)) chat.expired = 0
             }
 
-            var settings = global.db.data.settings[this.user.jid]
+            let settings = settingsData[this.user.jid]
 
-            if (typeof settings !== 'object') global.db.data.settings[this.user.jid] = {}
-
-            if (settings) {
-                if (!('self' in settings)) settings.self = false
-                if (!('autoread' in settings)) settings.autoread = false
-            } else {
-                global.db.data.settings[this.user.jid] = {
+            if (typeof settings !== 'object' || !settings) {
+                settingsData[this.user.jid] = {
                     self: false,
                     autoread: false,
                     status: 0
                 }
+            } else {
+                if (!('self' in settings)) settings.self = false
+                if (!('autoread' in settings)) settings.autoread = false
             }
 
         } catch (e) {
             console.error('ERROR DATABASE:', e)
         }
-
-        // =====================================
-        // DEBUG: INFORMACION DEL MENSAJE
-        // =====================================
 
         if (typeof m.text !== 'string') m.text = ''
 
@@ -130,39 +122,14 @@ export async function handler(chatUpdate) {
         console.log('Prefijo global:', global.prefix)
         console.log('Prefijo conexion:', this.prefix)
         console.log('Plugins cargados:', Object.keys(global.plugins || {}).length)
-
-        console.log(
-            'Menu existe:',
-            Object.values(global.plugins || {}).some(p =>
-                Array.isArray(p?.command)
-                    ? p.command.includes('menu')
-                    : p?.command === 'menu'
-            )
-        )
-
         console.log('====================================\n')
 
-        let _user = global.db.data &&
-            global.db.data.users &&
-            global.db.data.users[m.sender]
+        const _user = global.db.data.users[m.sender]
 
         const isROwner = true
         const isOwner = true
         const isMods = true
         const isPrems = true
-
-        if (opts['queque'] && m.text && !(isMods || isPrems)) {
-            let queque = this.msgqueque
-            let time = 1000 * 5
-            const previousID = queque[queque.length - 1]
-
-            queque.push(m.id || m.key.id)
-
-            setInterval(async function () {
-                if (queque.indexOf(previousID) === -1) clearInterval(this)
-                await delay(time)
-            }, time)
-        }
 
         if (m.isBaileys) return
 
@@ -215,16 +182,10 @@ export async function handler(chatUpdate) {
             './plugins/index'
         )
 
-        // =====================================
-        // RECONOCIMIENTO DE PLUGINS Y COMANDOS
-        // =====================================
-
         for (let name in global.plugins) {
-
             let plugin = global.plugins[name]
 
-            if (!plugin) continue
-            if (plugin.disabled) continue
+            if (!plugin || plugin.disabled) continue
 
             const __filename = join(___dirname, name)
 
@@ -261,7 +222,6 @@ export async function handler(chatUpdate) {
                             let re = p instanceof RegExp
                                 ? p
                                 : new RegExp(str2Regex(p))
-
                             return [re.exec(m.text), re]
                         })
                         : typeof _prefix === 'string'
@@ -269,16 +229,8 @@ export async function handler(chatUpdate) {
                                 new RegExp(str2Regex(_prefix)).exec(m.text),
                                 new RegExp(str2Regex(_prefix))
                             ]]
-                            : [[[], new RegExp]]
+                            : [[null, null]]
             ).find(p => p[0])
-
-            // DEBUG: PREFIJO DETECTADO
-            if (match && match[0]) {
-                console.log(
-                    `[HANDLER] Prefijo detectado en ${name}:`,
-                    match[0][0]
-                )
-            }
 
             if (typeof plugin.before === 'function') {
                 try {
@@ -301,7 +253,6 @@ export async function handler(chatUpdate) {
                     })
 
                     if (stop) continue
-
                 } catch (e) {
                     console.error(`Error en before de ${name}:`, e)
                 }
@@ -309,19 +260,15 @@ export async function handler(chatUpdate) {
 
             if (typeof plugin !== 'function') continue
 
-            if (match && (usedPrefix = (match[0] || '')[0])) {
+            if (match && match[0]) {
+                usedPrefix = match[0][0]
 
-                let noPrefix = m.text.replace(usedPrefix, '')
-
-                let [command, ...args] = noPrefix.trim().split` `.filter(v => v)
-
-                args = args || []
-
-                let _args = noPrefix.trim().split` `.slice(1)
-
-                let text = _args.join` `
+                let noPrefix = m.text.slice(usedPrefix.length)
+                let [command, ...args] = noPrefix.trim().split(/\s+/).filter(Boolean)
+                let text = noPrefix.trim().split(/\s+/).slice(1).join(' ')
 
                 command = (command || '').toLowerCase()
+                args = args || []
 
                 let fail = plugin.fail || global.dfail
 
@@ -331,10 +278,10 @@ export async function handler(chatUpdate) {
                         ? plugin.command.some(cmd =>
                             cmd instanceof RegExp
                                 ? cmd.test(command)
-                                : cmd === command
+                                : String(cmd).toLowerCase() === command
                         )
                         : typeof plugin.command === 'string'
-                            ? plugin.command === command
+                            ? plugin.command.toLowerCase() === command
                             : false
 
                 if (!isAccept) continue
@@ -343,28 +290,17 @@ export async function handler(chatUpdate) {
                 console.log('Plugin:', name)
                 console.log('Comando:', command)
                 console.log('Prefijo:', usedPrefix)
-                console.log('Texto adicional:', text)
                 console.log('=======================================\n')
 
                 m.plugin = name
 
-                if (
-                    m.chat in global.db.data.chats ||
-                    m.sender in global.db.data.users
-                ) {
-                    let chat = global.db.data.chats[m.chat]
-                    let user = global.db.data.users[m.sender]
-                    let setting = global.db.data.settings[this.user.jid]
+                let chat = global.db.data.chats[m.chat]
+                let currentUser = global.db.data.users[m.sender]
+                let setting = global.db.data.settings[this.user.jid]
 
-                    if (name != 'nable-bot.js' && chat?.isBanned) return
-                    if (name != 'owner-unbanuser.js' && user?.banned) return
-                    if (name != 'owner-unbanbot.js' && setting?.banned) return
-                }
-
-                if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
-                    fail('owner', m, this)
-                    continue
-                }
+                if (name !== 'nable-bot.js' && chat?.isBanned) return
+                if (name !== 'owner-unbanuser.js' && currentUser?.banned) return
+                if (name !== 'owner-unbanbot.js' && setting?.banned) return
 
                 if (plugin.rowner && !isROwner) {
                     fail('rowner', m, this)
@@ -402,16 +338,14 @@ export async function handler(chatUpdate) {
                     continue
                 }
 
-                if (plugin.register == true && _user.registered == false) {
+                if (plugin.register === true && _user.registered === false) {
                     fail('unreg', m, this)
                     continue
                 }
 
                 m.isCommand = true
 
-                let xp = 'exp' in plugin
-                    ? parseInt(plugin.exp)
-                    : 17
+                let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17
 
                 if (xp > 200) m.reply('chirrido -_-')
                 else m.exp += xp
@@ -429,7 +363,6 @@ export async function handler(chatUpdate) {
                     match,
                     usedPrefix,
                     noPrefix,
-                    _args,
                     args,
                     command,
                     text,
@@ -451,33 +384,28 @@ export async function handler(chatUpdate) {
 
                 try {
                     console.log(`[HANDLER] Ejecutando comando: ${command}`)
-
                     await plugin.call(this, m, extra)
-
                     console.log(`[HANDLER] Comando ejecutado: ${command}`)
 
                     if (!isPrems) {
                         m.limit = m.limit || plugin.limit || false
                     }
-
                 } catch (e) {
                     m.error = e
-
                     console.error('ERROR EJECUTANDO COMANDO:', e)
 
                     if (e) {
                         let errorText = format(e)
-
-                        for (let key of Object.values(global.APIKeys)) {
-                            errorText = errorText.replace(
-                                new RegExp(key, 'g'),
-                                '#HIDDEN#'
-                            )
+                        for (let key of Object.values(global.APIKeys || {})) {
+                            if (key) {
+                                errorText = errorText.replace(
+                                    new RegExp(key, 'g'),
+                                    '#HIDDEN#'
+                                )
+                            }
                         }
-
                         m.reply(errorText)
                     }
-
                 } finally {
                     if (typeof plugin.after === 'function') {
                         try {
@@ -502,12 +430,9 @@ export async function handler(chatUpdate) {
 
     } catch (e) {
         console.error('ERROR GENERAL HANDLER:', e)
-
     } finally {
-
-        if (opts['queque'] && m.text) {
+        if (opts['queque'] && m?.text) {
             const quequeIndex = this.msgqueque.indexOf(m.id || m.key.id)
-
             if (quequeIndex !== -1) {
                 this.msgqueque.splice(quequeIndex, 1)
             }
@@ -521,35 +446,24 @@ export async function handler(chatUpdate) {
                 user.limit -= m.limit * 1
             }
 
-            let stat
-
             if (m.plugin) {
                 let now = +new Date
+                let stat = stats[m.plugin]
 
-                if (m.plugin in stats) {
-                    stat = stats[m.plugin]
-
-                    if (!isNumber(stat.total)) stat.total = 1
-                    if (!isNumber(stat.success)) stat.success = m.error != null ? 0 : 1
-                    if (!isNumber(stat.last)) stat.last = now
-                    if (!isNumber(stat.lastSuccess)) {
-                        stat.lastSuccess = m.error != null ? 0 : now
-                    }
-
-                } else {
+                if (!stat) {
                     stat = stats[m.plugin] = {
-                        total: 1,
-                        success: m.error != null ? 0 : 1,
+                        total: 0,
+                        success: 0,
                         last: now,
-                        lastSuccess: m.error != null ? 0 : now
+                        lastSuccess: now
                     }
                 }
 
-                stat.total += 1
+                stat.total++
                 stat.last = now
 
                 if (m.error == null) {
-                    stat.success += 1
+                    stat.success++
                     stat.lastSuccess = now
                 }
             }
@@ -557,26 +471,21 @@ export async function handler(chatUpdate) {
 
         try {
             if (!opts['noprint']) {
-                await (await import(`./lib/print.js`)).default(m, this)
+                await (await import('./lib/print.js')).default(m, this)
             }
         } catch (e) {
-            console.log(m, m.quoted, e)
+            console.log('ERROR PRINT:', e)
         }
 
         const settingsREAD = global.db.data.settings[this.user.jid] || {}
 
-        if (opts['autoread']) {
-            await this.readMessages([m.key])
-        }
-
-        if (settingsREAD.autoread) {
-            await this.readMessages([m.key])
+        if (opts['autoread'] || settingsREAD.autoread) {
+            if (m?.key) await this.readMessages([m.key])
         }
     }
 }
 
-global.dfail = (type, m, conn, usedPrefix) => {
-
+global.dfail = (type, m, conn) => {
     let msg = {
         rowner: `[ ✰ ] Hola, este comando solo puede ser utilizado por el *Creador* de la Bot.`,
         owner: `[ ✰ ] Hola, este comando solo puede ser utilizado por el *Creador* de la Bot y *Sub Bots*.`,
@@ -586,12 +495,12 @@ global.dfail = (type, m, conn, usedPrefix) => {
         private: `[ ✰ ] Hola, este comando solo puede ser utilizado en mi Chat *Privado*.`,
         admin: `[ ✰ ] Hola, este comando solo puede ser utilizado por los *Administradores* del Grupo.`,
         botAdmin: `[ ✰ ] Hola, la bot debe ser *Administradora* para ejecutar este Comando.`,
-        unreg: `[ ✰ ] Para utilizar este comando, debe estar registrado.\n\n> Ejemplo:\n/reg おDanịel.xyz⁩.19`,
+        unreg: `[ ✰ ] Para utilizar este comando, debe estar registrado.\n\n> Ejemplo:\n/reg Nombre.19`,
         restrict: `[ ✰ ] Hola, esta característica está *deshabilitada.*`
     }[type]
 
     if (msg) {
-        return conn.reply(m.chat, msg, m).then(_ => m.react('✖️'))
+        return conn.reply(m.chat, msg, m).then(() => m.react('✖️'))
     }
 }
 
@@ -599,8 +508,7 @@ let file = global.__filename(import.meta.url, true)
 
 watchFile(file, async () => {
     unwatchFile(file)
-
-    console.log(chalk.magenta("Se actualizo 'handler.js'"))
+    console.log(chalk.magenta("Se actualizó 'handler.js'"))
 
     if (global.reloadHandler) {
         console.log(await global.reloadHandler())
