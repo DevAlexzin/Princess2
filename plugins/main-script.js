@@ -2,11 +2,11 @@ import moment from 'moment-timezone'
 import fetch from 'node-fetch'
 
 let handler = async (m, { conn }) => {
-let res = await fetch('https://api.github.com/repos/StarlightsTeam/Ai-Hoshino')
+let res = await fetch('https://api.github.com/repos/DevAlexzin/Princess2')
 let json = await res.json()
 try {
 let txt = '*`—  S C R I P T  〤  M A I N`*\n\n'
-    txt += `*» Nombre* :: ${json.name}\n`
+    txt += `*» Nombre* :: ${global.botname}\n`
     txt += `*» Visitas* :: ${json.watchers_count}\n`
     txt += `*» Peso* :: ${(json.size / 1024).toFixed(2)} MB\n`
     txt += `*» Actualizado* :: ${moment(json.updated_at).format('DD/MM/YY - HH:mm:ss')}\n`
