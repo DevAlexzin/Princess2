@@ -116,13 +116,18 @@ export async function handler(chatUpdate) {
 
         if (typeof m.text !== 'string') m.text = ''
 
+        // ===== DEBUG TEMPORAL DE PLUGINS =====
+        const pluginsActuales = global.plugins || {}
+
         console.log('\n========== DEBUG COMANDOS ==========')
         console.log('Tipo:', m.mtype)
         console.log('Texto:', JSON.stringify(m.text))
         console.log('Prefijo global:', global.prefix)
         console.log('Prefijo conexion:', this.prefix)
-        console.log('Plugins cargados:', Object.keys(global.plugins || {}).length)
+        console.log('Plugins cargados:', Object.keys(pluginsActuales).length)
+        console.log('Nombres de plugins:', Object.keys(pluginsActuales))
         console.log('====================================\n')
+        // ===== FIN DEBUG TEMPORAL =====
 
         const _user = global.db.data.users[m.sender]
 
