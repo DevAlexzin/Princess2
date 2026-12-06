@@ -176,7 +176,6 @@ let pairingNumber = null
 let pairingCodeRequested = false
 
 if (!state.creds.registered) {
-
   pairingNumber = await question(
     chalk.blue('\nIngresa el número de WhatsApp con código de país:\n')
   )
@@ -198,7 +197,6 @@ if (!state.creds.registered) {
 console.info = () => {}
 
 const connectionOptions = {
-
   logger: pino({
     level: 'silent'
   }),
@@ -236,32 +234,19 @@ const connectionOptions = {
 }
 
 // ==========================================
-// CREAR SOCKET
+// VARIABLES DEL BOT
 // ==========================================
 
-global.conn = makeWASocket(connectionOptions)
+global.conn = null
 
-// Registrar eventos inmediatamente después de crear el socket.
-conn.ev.on('creds.update', saveCreds)
-conn.connectionUpdate = connectionUpdate.bind(conn)
-conn.ev.on('connection.update', conn.connectionUpdate)
-
-conn.isInit = false
-conn.well = false
-
-// ==========================================
-// HANDLER
-// ==========================================
-
-let isInit = true
 let handler = await import('./handler.js')
+let isInit = true
 
 // ==========================================
-// ACTUALIZACIÓN DE CONEXIÓN
+// CONEXIÓN
 // ==========================================
 
 async function connectionUpdate(update) {
-
   const socket = this
 
   const {
@@ -277,7 +262,7 @@ async function connectionUpdate(update) {
   }
 
   // ========================================
-  // GENERAR CÓDIGO DE VINCULACIÓN
+  // CÓDIGO DE VINCULACIÓN
   // ========================================
 
   if (
@@ -286,68 +271,33 @@ async function connectionUpdate(update) {
     pairingNumber &&
     !pairingCodeRequested
   ) {
-
     pairingCodeRequested = true
 
     try {
-
-      console.log(
-        chalk.yellow('\nConectando con WhatsApp...')
-      )
+      console.log(chalk.yellow('\nConectando con WhatsApp...'))
 
       await new Promise(resolve => setTimeout(resolve, 1500))
 
-      const code = await socket.requestPairingCode(
-        pairingNumber
-      )
+      const code = await socket.requestPairingCode(pairingNumber)
 
-      console.log(
-        chalk.green('\n========================================')
-      )
+      console.log(chalk.green('\n========================================'))
+      console.log(chalk.cyan.bold('       CÓDIGO DE VINCULACIÓN'))
+      console.log(chalk.white.bold(code.match(/.{1,4}/g)?.join('-') || code))
+      console.log(chalk.green('========================================\n'))
 
-      console.log(
-        chalk.cyan.bold('       CÓDIGO DE VINCULACIÓN')
-      )
-
-      console.log(
-        chalk.white.bold(
-          code.match(/.{1,4}/g)?.join('-') || code
-        )
-      )
-
-      console.log(
-        chalk.green('========================================\n')
-      )
-
-      console.log(
-        chalk.yellow('Abre WhatsApp en tu teléfono.')
-      )
-
-      console.log(
-        chalk.yellow('Entra a Dispositivos vinculados.')
-      )
-
-      console.log(
-        chalk.yellow('Selecciona Vincular con número de teléfono.')
-      )
-
-      console.log(
-        chalk.green('\nIntroduce el código mostrado arriba.\n')
-      )
+      console.log(chalk.yellow('Abre WhatsApp en tu teléfono.'))
+      console.log(chalk.yellow('Entra a Dispositivos vinculados.'))
+      console.log(chalk.yellow('Selecciona Vincular con número de teléfono.'))
+      console.log(chalk.green('\nIntroduce el código mostrado arriba.\n'))
 
     } catch (error) {
-
       pairingCodeRequested = false
-
-      console.error(
-        chalk.red('\nERROR AL GENERAR EL CÓDIGO:'),
-        error
-      )
+      console.error(chalk.red('\nERROR AL GENERAR EL CÓDIGO:'), error)
     }
   }
 
   // ========================================
-  // DETECTAR DESCONEXIÓN
+  // DESCONEXIÓN
   // ========================================
 
   const reason = new Boom(
@@ -355,36 +305,21 @@ async function connectionUpdate(update) {
   )?.output?.statusCode
 
   if (connection === 'close') {
-
-    console.log(
-      chalk.red('\nConexión cerrada:'),
-      reason
-    )
+    console.log(chalk.red('\nConexión cerrada:'), reason)
 
     if (reason === DisconnectReason.loggedOut) {
-
-      console.log(
-        chalk.red(
-          'Sesión cerrada. Debes volver a vincular el dispositivo.'
-        )
-      )
-
+      console.log(chalk.red(
+        'Sesión cerrada. Debes volver a vincular el dispositivo.'
+      ))
     } else {
-
-      console.log(
-        chalk.yellow('Reconectando...')
-      )
+      console.log(chalk.yellow('Reconectando...'))
 
       pairingCodeRequested = false
 
       try {
-
         await global.reloadHandler(true)
-
       } catch (e) {
-
-        console.error(e)
-
+        console.error('[RECONEXIÓN]', e)
       }
     }
   }
@@ -394,43 +329,48 @@ async function connectionUpdate(update) {
   // ========================================
 
   if (global.db.data == null) {
-    await loadDatabase()
+    await global.loadDatabase()
   }
 
   if (connection === 'open') {
-
-    console.log(
-      chalk.green('\nBot conectado correctamente.')
-    )
+    console.log(chalk.green('\nBot conectado correctamente.'))
 
     pairingCodeRequested = true
 
     try {
-
-      await socket.groupAcceptInvite(
-        'IbavA5kMSr4GJljeeSyZnJ'
-      )
-
+      await socket.groupAcceptInvite('IbavA5kMSr4GJljeeSyZnJ')
     } catch {}
   }
 }
 
 // ==========================================
-// PRESENCIA DEL BOT
+// CREAR SOCKET
+// ==========================================
+
+global.conn = makeWASocket(connectionOptions)
+
+function registerSocketEvents(socket) {
+  socket.ev.on('creds.update', saveCreds)
+
+  socket.connectionUpdate = connectionUpdate.bind(socket)
+  socket.ev.on('connection.update', socket.connectionUpdate)
+
+  socket.isInit = false
+  socket.well = false
+}
+
+registerSocketEvents(global.conn)
+
+// ==========================================
+// PRESENCIA
 // ==========================================
 
 setInterval(() => {
-
   try {
-
     if (global.conn?.ws?.readyState === 1) {
-
       global.conn.sendPresenceUpdate('available')
-
     }
-
   } catch {}
-
 }, 30000)
 
 // ==========================================
@@ -438,66 +378,10 @@ setInterval(() => {
 // ==========================================
 
 process.on('uncaughtException', console.error)
+process.on('unhandledRejection', console.error)
 
 // ==========================================
-// RECARGAR HANDLER
-// ==========================================
-
-global.reloadHandler = async function(restatConn) {
-
-  try {
-    const Handler = await import(
-      `./handler.js?update=${Date.now()}`
-    ).catch(console.error)
-
-    if (Object.keys(Handler || {}).length) {
-      handler = Handler
-    }
-  } catch (e) {
-    console.error(e)
-  }
-
-  // Si se solicita reiniciar el socket, cerrar el anterior y crear uno nuevo.
-  if (restatConn) {
-    const oldChats = global.conn.chats || {}
-
-    try {
-      global.conn.ws.close()
-    } catch {}
-
-    try {
-      global.conn.ev.removeAllListeners()
-    } catch {}
-
-    global.conn = makeWASocket({
-      ...connectionOptions,
-      chats: oldChats
-    })
-
-    // Registrar eventos del socket nuevo inmediatamente.
-    conn.ev.on('creds.update', saveCreds)
-    conn.connectionUpdate = connectionUpdate.bind(conn)
-    conn.ev.on('connection.update', conn.connectionUpdate)
-
-    conn.isInit = false
-    conn.well = false
-    isInit = true
-  }
-
-  // Retirar únicamente el listener anterior de mensajes.
-  if (!isInit && conn.handler) {
-    conn.ev.off('messages.upsert', conn.handler)
-  }
-
-  conn.handler = handler.handler.bind(global.conn)
-  conn.ev.on('messages.upsert', conn.handler)
-
-  isInit = false
-  return true
-}
-
-// ==========================================
-// PLUGINS
+// CARGA DE PLUGINS
 // ==========================================
 
 const pluginFolder = global.__dirname(
@@ -509,13 +393,8 @@ const pluginFilter = (filename) => /\.js$/.test(filename)
 global.plugins = {}
 
 async function filesInit() {
-
-  for (
-    const filename of readdirSync(pluginFolder).filter(pluginFilter)
-  ) {
-
+  for (const filename of readdirSync(pluginFolder).filter(pluginFilter)) {
     try {
-
       const file = global.__filename(
         join(pluginFolder, filename)
       )
@@ -525,94 +404,147 @@ async function filesInit() {
       global.plugins[filename] = module.default || module
 
     } catch (e) {
-
-      conn.logger.error(e)
-
+      console.error(`[PLUGIN] Error cargando ${filename}:`, e)
       delete global.plugins[filename]
     }
   }
 }
 
-// Esperar a que todos los plugins estén cargados antes de activar el handler.
 await filesInit()
-console.log(`✅ Plugins cargados: ${Object.keys(global.plugins).length}`)
+
+console.log(
+  `✅ Plugins cargados: ${Object.keys(global.plugins).length}`
+)
+
+// ==========================================
+// RECARGAR HANDLER
+// ==========================================
+
+global.reloadHandler = async function(restatConn = false) {
+  try {
+    const Handler = await import(
+      `./handler.js?update=${Date.now()}`
+    )
+
+    if (Handler?.handler) {
+      handler = Handler
+    }
+
+  } catch (e) {
+    console.error('[HANDLER] Error al importar:', e)
+    return false
+  }
+
+  if (restatConn) {
+    const oldConn = global.conn
+    const oldChats = oldConn?.chats || {}
+
+    try {
+      oldConn?.ws?.close()
+      oldConn?.ev?.removeAllListeners()
+    } catch (e) {
+      console.error('[SOCKET] Error cerrando conexión anterior:', e)
+    }
+
+    const newConn = makeWASocket({
+      ...connectionOptions,
+      chats: oldChats
+    })
+
+    global.conn = newConn
+
+    registerSocketEvents(newConn)
+  }
+
+  const socket = global.conn
+
+  if (!socket) {
+    console.error('[HANDLER] No existe una conexión activa.')
+    return false
+  }
+
+  if (socket.handler) {
+    socket.ev.off('messages.upsert', socket.handler)
+  }
+
+  if (typeof handler?.handler !== 'function') {
+    console.error('[HANDLER] No se encontró handler.handler')
+    return false
+  }
+
+  socket.handler = async function(update) {
+    console.log('[EVENTO] messages.upsert recibido')
+
+    try {
+      return await handler.handler.call(socket, update)
+    } catch (error) {
+      console.error('[HANDLER] Error procesando mensaje:', error)
+    }
+  }
+
+  socket.ev.on('messages.upsert', socket.handler)
+
+  console.log('[HANDLER] Listener registrado correctamente')
+
+  isInit = false
+
+  return true
+}
 
 // ==========================================
 // RECARGAR PLUGINS
 // ==========================================
 
 global.reload = async (_ev, filename) => {
+  if (!pluginFilter(filename)) return
 
-  if (pluginFilter(filename)) {
+  const dir = global.__filename(
+    join(pluginFolder, filename),
+    true
+  )
 
-    const dir = global.__filename(
-      join(pluginFolder, filename),
-      true
+  if (filename in global.plugins) {
+    if (existsSync(dir)) {
+      console.log(`[PLUGIN] Actualizando ${filename}`)
+    } else {
+      console.log(`[PLUGIN] Eliminado ${filename}`)
+      return delete global.plugins[filename]
+    }
+  } else {
+    console.log(`[PLUGIN] Nuevo ${filename}`)
+  }
+
+  if (!existsSync(dir)) return
+
+  const err = syntaxerror(
+    readFileSync(dir),
+    filename,
+    {
+      sourceType: 'module',
+      allowAwaitOutsideFunction: true
+    }
+  )
+
+  if (err) {
+    console.error(`[PLUGIN] Error de sintaxis en ${filename}:`, format(err))
+    return
+  }
+
+  try {
+    const module = await import(
+      `${global.__filename(dir)}?update=${Date.now()}`
     )
 
-    if (filename in global.plugins) {
+    global.plugins[filename] = module.default || module
 
-      if (existsSync(dir)) {
+  } catch (e) {
+    console.error(`[PLUGIN] Error importando ${filename}:`, e)
 
-        conn.logger.info(
-          ` updated plugin - '${filename}'`
-        )
-
-      } else {
-
-        conn.logger.warn(
-          `deleted plugin - '${filename}'`
-        )
-
-        return delete global.plugins[filename]
-      }
-
-    } else {
-
-      conn.logger.info(
-        `new plugin - '${filename}'`
-      )
-    }
-
-    const err = syntaxerror(
-      readFileSync(dir),
-      filename,
-      {
-        sourceType: 'module',
-        allowAwaitOutsideFunction: true
-      }
+  } finally {
+    global.plugins = Object.fromEntries(
+      Object.entries(global.plugins)
+        .sort(([a], [b]) => a.localeCompare(b))
     )
-
-    if (err) {
-
-      conn.logger.error(
-        `syntax error while loading '${filename}'\n${format(err)}`
-      )
-
-    } else {
-
-      try {
-
-        const module = await import(
-          `${global.__filename(dir)}?update=${Date.now()}`
-        )
-
-        global.plugins[filename] = module.default || module
-
-      } catch (e) {
-
-        conn.logger.error(
-          `error require plugin '${filename}\n${format(e)}'`
-        )
-
-      } finally {
-
-        global.plugins = Object.fromEntries(
-          Object.entries(global.plugins)
-            .sort(([a], [b]) => a.localeCompare(b))
-        )
-      }
-    }
   }
 }
 
@@ -625,7 +557,9 @@ Object.freeze(global.reload)
 watch(pluginFolder, global.reload)
 
 // ==========================================
-// INICIAR BOT
+// INICIAR HANDLER
 // ==========================================
 
 await global.reloadHandler()
+
+console.log(chalk.green('[BOT] Sistema de mensajes iniciado.'))
