@@ -10,7 +10,6 @@ let txt = '*`—  S C R I P T  〤  M A I N`*\n\n'
     txt += `*» Visitas* :: ${json.watchers_count}\n`
     txt += `*» Peso* :: ${(json.size / 1024).toFixed(2)} MB\n`
     txt += `*» Actualizado* :: ${moment(json.updated_at).format('DD/MM/YY - HH:mm:ss')}\n`
-    txt += `*» Url* :: ${json.html_url}\n`
     txt += `*» Forks* :: ${json.forks_count}\n`
     txt += `*» Stars* :: ${json.stargazers_count}\n\n`
     txt += `> [ ✰ ] *${textbot}*`
