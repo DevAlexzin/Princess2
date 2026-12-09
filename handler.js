@@ -27,6 +27,8 @@ export async function handler(chatUpdate) {
     let m = chatUpdate.messages[chatUpdate.messages.length - 1]
     if (!m) return
 
+    let ignoredByAdminMode = false
+
     if (global.db.data == null) await global.loadDatabase()
 
     try {
@@ -181,6 +183,11 @@ export async function handler(chatUpdate) {
         const isAdmin = isRAdmin || user?.admin === 'admin'
         const isBotAdmin = !!bot?.admin
 
+        if (m.isGroup && !isAdmin && global.db.data.chats[m.chat]?.modoadmin === true) {
+            ignoredByAdminMode = true
+            return
+        }
+
         const ___dirname = path.join(
             path.dirname(fileURLToPath(import.meta.url)),
             'plugins'
@@ -331,8 +338,7 @@ export async function handler(chatUpdate) {
                     continue
                 }
 
-                const requiresAdmin = plugin.admin || (m.isGroup && chat?.modoadmin === true)
-                if (requiresAdmin && !isAdmin) {
+                if (plugin.admin && !isAdmin) {
                     fail('admin', m, this)
                     continue
                 }
@@ -488,7 +494,7 @@ export async function handler(chatUpdate) {
 
         const settingsREAD = global.db.data.settings[this.user.jid] || {}
 
-        if (opts['autoread'] || settingsREAD.autoread) {
+        if (!ignoredByAdminMode && (opts['autoread'] || settingsREAD.autoread)) {
             if (m?.key) await this.readMessages([m.key])
         }
     }
