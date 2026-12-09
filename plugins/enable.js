@@ -7,7 +7,19 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, isR
   let type = (args[0] || '').toLowerCase()
   let isAll = false, isUser = false
   switch (type) {
-  case 'welcome':
+    case 'modoadmin':
+      if (!m.isGroup) {
+        global.dfail('group', m, conn)
+        throw false
+      }
+      if (!isAdmin) {
+        global.dfail('admin', m, conn)
+        throw false
+      }
+      chat.modoadmin = isEnable
+      break
+
+    case 'welcome':
     case 'bv':
     case 'bienvenida':
       if (!m.isGroup) {
@@ -72,6 +84,9 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, isR
 *🚩 Ingresa una opción para habilitar o deshabilitar*
 
 *≡ Lista de opciones*
+*Tipo :* modoadmin
+*Descripción :* Des/Activa el uso de comandos solo para los *Administradores* del grupo
+
 *Tipo :* welcome
 *Descripción :* Des/Activa la *Bienvenida* y *Despedida* para Grupos
 

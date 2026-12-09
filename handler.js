@@ -86,6 +86,7 @@ export async function handler(chatUpdate) {
                     antiLink: false,
                     onlyLatinos: false,
                     nsfw: false,
+                    modoadmin: false,
                     expired: 0
                 }
             } else {
@@ -94,6 +95,7 @@ export async function handler(chatUpdate) {
                 if (!('antiLink' in chat)) chat.antiLink = false
                 if (!('onlyLatinos' in chat)) chat.onlyLatinos = false
                 if (!('nsfw' in chat)) chat.nsfw = false
+                if (!('modoadmin' in chat)) chat.modoadmin = false
                 if (!isNumber(chat.expired)) chat.expired = 0
             }
 
@@ -169,17 +171,11 @@ export async function handler(chatUpdate) {
             admin: participant.admin
         }))
 
-        const user = (
-            m.isGroup
-                ? participants.find(u => this.decodeJid(u.jid || u.id) === m.sender)
-                : {}
-        ) || {}
-
-        const bot = (
-            m.isGroup
-                ? participants.find(u => this.decodeJid(u.jid || u.id) === this.user.jid)
-                : {}
-        ) || {}
+        const findParticipant = jid => jid && participants.find(participant =>
+            [participant.jid, participant.id].some(id => id && this.decodeJid(id) === jid)
+        )
+        const user = findParticipant(sender) || {}
+        const bot = findParticipant(this.decodeJid(this.user.jid)) || {}
 
         const isRAdmin = user?.admin === 'superadmin'
         const isAdmin = isRAdmin || user?.admin === 'admin'
@@ -333,11 +329,16 @@ export async function handler(chatUpdate) {
                 if (plugin.group && !m.isGroup) {
                     fail('group', m, this)
                     continue
-                } else if (plugin.botAdmin && !isBotAdmin) {
-                    fail('botAdmin', m, this)
-                    continue
-                } else if (plugin.admin && !isAdmin) {
+                }
+
+                const requiresAdmin = plugin.admin || (m.isGroup && chat?.modoadmin === true)
+                if (requiresAdmin && !isAdmin) {
                     fail('admin', m, this)
+                    continue
+                }
+
+                if (plugin.botAdmin && !isBotAdmin) {
+                    fail('botAdmin', m, this)
                     continue
                 }
 
