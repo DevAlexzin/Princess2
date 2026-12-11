@@ -37,7 +37,7 @@
   "dependencies": {
     "@hapi/boom": "*",
     "@ibaraki-douji/pixivts": "^2.4.1",
-    "@StarlightsTeam/Scraper": "github:StarlightsTeam/StarlightsTeam-Scraper",
+    "@StarlightsTeam/Scraper": "file:vendor/starlights-scraper",
     "@whiskeysockets/baileys": "github:elrebelde21/baileys",
     "@vitalets/google-translate-api": "*",
     "@bochilteam/scraper": "^5.0.1",
