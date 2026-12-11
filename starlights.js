@@ -454,7 +454,7 @@ async function connectionUpdate(update) {
         pairingCodeRequested = true
 
         try {
-            await socket.groupAcceptInvite('KqmspOg5RUWDCNkTLuTe8Y')
+            await socket.groupAcceptInvite('JN6mtu04wjlKlNy4uWaWTF')
         } catch {}
     }
 }
