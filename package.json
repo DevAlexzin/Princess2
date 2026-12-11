@@ -73,5 +73,8 @@
     "ws": "^8.18.0",
     "yargs": "^17.7.2",
     "yt-search": "^2.10.4"
+  },
+  "resolutions": {
+    "@bochilteam/**/cheerio": "1.0.0-rc.12"
   }
 }
