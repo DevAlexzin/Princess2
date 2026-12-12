@@ -1,5 +1,5 @@
 
-import { smsg } from './lib/simple.js'
+import { findGroupTarget, smsg } from './lib/simple.js'
 import { format } from 'util'
 import { fileURLToPath } from 'url'
 import path, { join } from 'path'
@@ -158,6 +158,7 @@ export async function handler(chatUpdate) {
                     ...metadata,
                     participants: (metadata.participants || []).map(p => ({
                         id: p.id || p.lid || p.jid,
+                        lid: p.lid,
                         phoneNumber: p.phoneNumber || p.jid,
                         admin: p.admin
                     }))
@@ -170,14 +171,35 @@ export async function handler(chatUpdate) {
         ).map(participant => ({
             id: participant.id,
             jid: participant.phoneNumber,
+            lid: participant.lid,
             admin: participant.admin
         }))
 
-        const findParticipant = jid => jid && participants.find(participant =>
-            [participant.jid, participant.id].some(id => id && this.decodeJid(id) === jid)
-        )
-        const user = findParticipant(sender) || {}
-        const bot = findParticipant(this.decodeJid(this.user.jid)) || {}
+        const findParticipant = async identities => {
+            const ids = [...new Set(identities.filter(Boolean))]
+            for (const jid of ids) {
+                const member = findGroupTarget(this, participants, jid)
+                if (member) return member
+            }
+            const mapping = this.signalRepository?.lidMapping
+            if (!mapping || !participants.length) return {}
+            for (const jid of ids) {
+                const normalized = this.decodeJid(jid)
+                let alternate
+                try {
+                    if (normalized.endsWith('@lid')) alternate = await mapping.getPNForLID(normalized)
+                    else if (normalized.endsWith('@s.whatsapp.net')) alternate = await mapping.getLIDForPN(normalized)
+                } catch {}
+                if (!alternate) continue
+                const member = findGroupTarget(this, participants, alternate)
+                if (member) return member
+            }
+            return {}
+        }
+        const [user, bot] = await Promise.all([
+            findParticipant([sender, m.key?.participant, m.key?.participantAlt]),
+            findParticipant([this.user.jid, this.user.id, this.user.lid])
+        ])
 
         const isRAdmin = user?.admin === 'superadmin'
         const isAdmin = isRAdmin || user?.admin === 'admin'
