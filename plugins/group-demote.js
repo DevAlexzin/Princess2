@@ -1,32 +1,20 @@
-let handler = async (m, { conn,usedPrefix, command, text }) => {
-if(isNaN(text) && !text.match(/@/g)){
-	
-}else if(isNaN(text)) {
-var number = text.split`@`[1]
-}else if(!isNaN(text)) {
-var number = text
-}
-if(!text && !m.quoted) return conn.reply(m.chat, `🚩 Menciona a una persona.`, m, rcanal)
-if(number.length > 13 || (number.length < 11 && number.length > 0)) return conn.reply(m.chat, `🚩 Menciona a una persona.`, m, rcanal)
-try {
-if(text) {
-var user = number + '@s.whatsapp.net'
-} else if(m.quoted.sender) {
-var user = m.quoted.sender
-} else if(m.mentionedJid) {
-var user = number + '@s.whatsapp.net'
-} 
-} catch (e) {
-} finally {
-conn.groupParticipantsUpdate(m.chat, [user], 'demote')
-await conn.reply(m.chat, `🚩 Usuario degradado.`, m, rcanal)
-await m.react('✅')
+import { findGroupTarget, mentionedTarget } from '../lib/simple.js'
+
+const handler = async (m, { conn, participants, text }) => {
+  const user = mentionedTarget(m, text)
+  if (!user) return m.reply('🚩 Menciona a una persona o responde a su mensaje.')
+  const member = findGroupTarget(conn, participants, user)
+  if (!member) return m.reply('🚩 Esa persona no está en el grupo.')
+  const [result] = await conn.groupParticipantsUpdate(m.chat, [member.id || user], 'demote')
+  if (String(result?.status) !== '200') return m.reply('🚩 WhatsApp no confirmó el cambio de administrador.')
+
+  await m.reply('🚩 Usuario degradado.')
+  await m.react('✅')
 }
 
-}
-handler.help = ['demote *@tag*']
+handler.help = ['demote *@user*']
 handler.tags = ['group']
-handler.command = ['demote', 'degradar'] 
+handler.command = ['demote', 'degradar']
 handler.group = true
 handler.admin = true
 handler.botAdmin = true

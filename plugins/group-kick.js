@@ -1,13 +1,13 @@
+import { findGroupTarget, mentionedTarget } from '../lib/simple.js'
+
 const handler = async (m, { conn, participants, bot }) => {
   const mention = m.mentionedJid?.[0]
-  const user = mention || m.quoted?.sender
+  const user = mentionedTarget(m)
   if (!user) return m.reply('🚩 Menciona al usuario que deseas eliminar.')
 
   const normalize = jid => jid && conn.decodeJid(jid)
   const target = normalize(user)
-  const member = participants.find(participant =>
-    [participant.id, participant.jid].some(jid => jid && normalize(jid) === target)
-  )
+  const member = findGroupTarget(conn, participants, user)
   const botIds = [conn.user.id, conn.user.jid, conn.user.lid, bot?.id, bot?.jid]
     .filter(Boolean).map(normalize)
   if ((!mention && m.quoted?.fromMe) ||
