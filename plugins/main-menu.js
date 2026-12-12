@@ -6,7 +6,6 @@ let tags = {
   'main': 'Information',
   'search': 'Search',
   'game': 'Games',
-  'serbot': 'Sub-Bots',
   'rpg': 'Rpg',
   'rg': 'Registro',
   'sticker': 'Sticker',
