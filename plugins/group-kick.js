@@ -19,6 +19,15 @@ const handler = async (m, { conn, participants, bot }) => {
   const [result] = await conn.groupParticipantsUpdate(m.chat, [member.id || user], 'remove')
   if (String(result?.status) !== '200') return m.reply('🚩 WhatsApp no confirmó la expulsión.')
 
+  const updated = await conn.groupMetadata(m.chat).catch(() => null)
+  if (!Array.isArray(updated?.participants)) return m.reply('🚩 WhatsApp aceptó la solicitud, pero no pude verificar la lista del grupo.')
+  const targetIds = [target, normalize(member.id), normalize(member.jid)].filter(Boolean)
+  const stillInGroup = updated.participants.some(participant =>
+    [participant.id, participant.jid, participant.phoneNumber, participant.lid]
+      .some(jid => jid && targetIds.includes(normalize(jid)))
+  )
+  if (stillInGroup) return m.reply('🚩 La persona sigue en el grupo. WhatsApp no confirmó la expulsión.')
+
   await m.reply('🚩 Usuario eliminado.')
   await m.reply('Lo siento, acabas de ser eliminado del grupo.', user).catch(error => {
     console.warn('[kick] No se pudo avisar al usuario:', error.message)
