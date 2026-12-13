@@ -375,11 +375,6 @@ export async function handler(chatUpdate) {
                     continue
                 }
 
-                if (plugin.register === true && _user.registered === false) {
-                    fail('unreg', m, this)
-                    continue
-                }
-
                 m.isCommand = true
 
                 let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17
@@ -532,7 +527,6 @@ global.dfail = (type, m, conn) => {
         private: `[ ✰ ] Hola, este comando solo puede ser utilizado en mi Chat *Privado*.`,
         admin: `[ ✰ ] Hola, este comando solo puede ser utilizado por los *Administradores* del Grupo.`,
         botAdmin: `[ ✰ ] Hola, la bot debe ser *Administradora* para ejecutar este Comando.`,
-        unreg: `[ ✰ ] Para utilizar este comando, debe estar registrado.\n\n> Ejemplo:\n/reg Nombre.19`,
         restrict: `[ ✰ ] Hola, esta característica está *deshabilitada.*`
     }[type]
 
